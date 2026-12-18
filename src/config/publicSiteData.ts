@@ -1,4 +1,4 @@
 const siteDetails = {
-  name: "FixItNow",
+  name: "Project Management Saas",
 };
 export default siteDetails;

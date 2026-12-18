@@ -4,7 +4,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useForm } from "@tanstack/react-form";
-import { Eye, EyeClosed } from "lucide-react";
+import { Eye, EyeClosed, ArrowRight } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -27,7 +27,10 @@ import { Spinner } from "@/components/ui/spinner";
 import { useRegister } from "@/hooks";
 import { userRegisterSchema } from "@/validation";
 
-export function SignupForm({ ...props }: React.ComponentProps<typeof Card>) {
+export function SignupForm({
+  className,
+  ...props
+}: React.ComponentProps<typeof Card>) {
   const [showPassword, setShowPassword] = useState(false);
 
   const { mutate: register, isPending: registerPending } = useRegister();
@@ -44,57 +47,77 @@ export function SignupForm({ ...props }: React.ComponentProps<typeof Card>) {
     },
 
     onSubmit: ({ value }) => {
-     const data= {
-        name: value.name,
-        email: value.email,
-        password: value.password,
-      }
-      console.log("FORM SUBMITTED:", value);
-
-      register(data, {
-        onSuccess: (result) => {
-          toast.success(result?.message ?? "Account created successfully.");
+      register(
+        {
+          name: value.name,
+          email: value.email,
+          password: value.password,
         },
-        onError: (error: any) => {
-          console.error("REGISTER ERROR:", error);
+        {
+          onSuccess: (result) => {
+            toast.success(
+              result?.message ?? "Account created successfully.",
+            );
+          },
 
-          toast.error(
-            error?.data?.message ??
-              error?.response?._data?.message ??
-              error?.message ??
-              "Registration failed",
-          );
+          onError: (error: any) => {
+            console.error("REGISTER ERROR:", error);
+
+            toast.error(
+              error?.data?.message ??
+                error?.response?._data?.message ??
+                error?.message ??
+                "Registration failed",
+            );
+          },
         },
-      });
+      );
     },
   });
 
   return (
-    <Card {...props}>
-      <CardHeader>
-        <CardTitle>Create an account</CardTitle>
-        <CardDescription>
-          Enter your information below to create your account.
-        </CardDescription>
+    <Card
+      className={`w-full border-border/70 shadow-sm ${className ?? ""}`}
+      {...props}
+    >
+      <CardHeader className="space-y-3 pb-7">
+        <div className="flex size-11 items-center justify-center rounded-xl border bg-muted/50">
+          <span className="text-lg font-semibold tracking-tight">+</span>
+        </div>
+
+        <div className="space-y-2">
+          <CardTitle className="text-2xl font-semibold tracking-tight">
+            Create your account
+          </CardTitle>
+
+          <CardDescription className="text-sm leading-relaxed">
+            Get started by creating your account. It only takes a minute.
+          </CardDescription>
+        </div>
       </CardHeader>
 
       <CardContent>
         <form
           onSubmit={(e) => {
             e.preventDefault();
+            e.stopPropagation();
             form.handleSubmit();
           }}
         >
-          <FieldGroup>
-            {/* Name */}
+          <FieldGroup className="gap-5">
+
+            {/* Full Name */}
             <form.Field name="name">
               {(field) => {
                 const isInvalid =
-                  field.state.meta.isTouched && !field.state.meta.isValid;
+                  field.state.meta.isTouched &&
+                  !field.state.meta.isValid;
 
                 return (
                   <Field data-invalid={isInvalid}>
-                    <FieldLabel htmlFor={field.name}>Full Name</FieldLabel>
+                    <FieldLabel htmlFor={field.name}>
+                      Full name
+                    </FieldLabel>
 
                     <Input
                       id={field.name}
@@ -103,9 +126,12 @@ export function SignupForm({ ...props }: React.ComponentProps<typeof Card>) {
                       placeholder="John Doe"
                       autoComplete="name"
                       value={field.state.value}
-                      onChange={(e) => field.handleChange(e.target.value)}
+                      onChange={(e) =>
+                        field.handleChange(e.target.value)
+                      }
                       onBlur={field.handleBlur}
                       aria-invalid={isInvalid}
+                      className="h-11 bg-background"
                     />
 
                     {isInvalid && (
@@ -120,31 +146,36 @@ export function SignupForm({ ...props }: React.ComponentProps<typeof Card>) {
             <form.Field name="email">
               {(field) => {
                 const isInvalid =
-                  field.state.meta.isTouched && !field.state.meta.isValid;
+                  field.state.meta.isTouched &&
+                  !field.state.meta.isValid;
 
                 return (
                   <Field data-invalid={isInvalid}>
-                    <FieldLabel htmlFor={field.name}>Email</FieldLabel>
+                    <FieldLabel htmlFor={field.name}>
+                      Email address
+                    </FieldLabel>
 
                     <Input
                       id={field.name}
-                      type="email"
                       name={field.name}
-                      placeholder="m@example.com"
+                      type="email"
+                      placeholder="you@example.com"
                       autoComplete="email"
                       value={field.state.value}
-                      onChange={(e) => field.handleChange(e.target.value)}
+                      onChange={(e) =>
+                        field.handleChange(e.target.value)
+                      }
                       onBlur={field.handleBlur}
                       aria-invalid={isInvalid}
+                      className="h-11 bg-background"
                     />
 
-                    <FieldDescription>
-                      We'll use this to contact you. We will not share your
-                      email with anyone else.
-                    </FieldDescription>
-
-                    {isInvalid && (
+                    {isInvalid ? (
                       <FieldError errors={field.state.meta.errors} />
+                    ) : (
+                      <FieldDescription>
+                        We'll use this email for account-related updates.
+                      </FieldDescription>
                     )}
                   </Field>
                 );
@@ -155,33 +186,42 @@ export function SignupForm({ ...props }: React.ComponentProps<typeof Card>) {
             <form.Field name="password">
               {(field) => {
                 const isInvalid =
-                  field.state.meta.isTouched && !field.state.meta.isValid;
+                  field.state.meta.isTouched &&
+                  !field.state.meta.isValid;
 
                 return (
                   <Field data-invalid={isInvalid}>
-                    <FieldLabel htmlFor={field.name}>Password</FieldLabel>
+                    <FieldLabel htmlFor={field.name}>
+                      Password
+                    </FieldLabel>
 
                     <div className="relative">
                       <Input
                         id={field.name}
                         name={field.name}
                         type={showPassword ? "text" : "password"}
-                        placeholder="Enter your password"
+                        placeholder="Create a password"
                         autoComplete="new-password"
                         value={field.state.value}
-                        onChange={(e) => field.handleChange(e.target.value)}
+                        onChange={(e) =>
+                          field.handleChange(e.target.value)
+                        }
                         onBlur={field.handleBlur}
                         aria-invalid={isInvalid}
-                        className="pr-10"
+                        className="h-11 bg-background pr-11"
                       />
 
                       <button
-                        className="absolute right-3 top-1/2 -translate-y-1/2"
                         type="button"
-                        onClick={() => setShowPassword((prev) => !prev)}
-                        aria-label={
-                          showPassword ? "Hide password" : "Show password"
+                        onClick={() =>
+                          setShowPassword((prev) => !prev)
                         }
+                        aria-label={
+                          showPassword
+                            ? "Hide password"
+                            : "Show password"
+                        }
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground"
                       >
                         {showPassword ? (
                           <EyeClosed className="size-4" />
@@ -191,42 +231,49 @@ export function SignupForm({ ...props }: React.ComponentProps<typeof Card>) {
                       </button>
                     </div>
 
-                    <FieldDescription>
-                      Must be at least 8 characters long.
-                    </FieldDescription>
-
-                    {isInvalid && (
+                    {isInvalid ? (
                       <FieldError errors={field.state.meta.errors} />
+                    ) : (
+                      <FieldDescription>
+                        Use at least 8 characters.
+                      </FieldDescription>
                     )}
                   </Field>
                 );
               }}
             </form.Field>
 
-            <FieldGroup>
-              <Field>
-                <Button disabled={registerPending} type="submit">
-                  {registerPending ? (
-                    <>
-                      <Spinner />
-                      Creating account...
-                    </>
-                  ) : (
-                    "Create Account"
-                  )}
-                </Button>
+            {/* Submit */}
+            <Field className="gap-3 pt-2">
+              <Button
+                type="submit"
+                disabled={registerPending}
+                className="h-11 w-full"
+              >
+                {registerPending ? (
+                  <>
+                    <Spinner />
+                    Creating account...
+                  </>
+                ) : (
+                  <>
+                    Create account
+                    <ArrowRight className="size-4" />
+                  </>
+                )}
+              </Button>
 
-                <FieldDescription className="text-center">
-                  Already have an account?{" "}
-                  <Link
-                    href="/login"
-                    className="underline underline-offset-4"
-                  >
-                    Sign in
-                  </Link>
-                </FieldDescription>
-              </Field>
-            </FieldGroup>
+              <FieldDescription className="text-center">
+                Already have an account?{" "}
+                <Link
+                  href="/login"
+                  className="font-medium text-foreground underline underline-offset-4 hover:text-primary"
+                >
+                  Sign in
+                </Link>
+              </FieldDescription>
+            </Field>
+
           </FieldGroup>
         </form>
       </CardContent>

@@ -1,6 +1,6 @@
 "use client";
 
-import { Loading } from "@/components/shared/loading";
+import { Loading } from "@/components/ui/loading";
 import { useGetMe } from "@/hooks";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
