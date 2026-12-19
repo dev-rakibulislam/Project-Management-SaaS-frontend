@@ -3,6 +3,7 @@ export * from "./auth.api";
 export * from "./comment.api";
 export * from "./membership.api";
 export * from "./org.api";
+export * from "./payment.api";
 export * from "./project.api";
 export * from "./sprint.api";
 export * from "./task.api";

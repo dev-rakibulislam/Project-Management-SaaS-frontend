@@ -3,6 +3,7 @@ export * from "./auth.hook";
 export * from "./comment.hook";
 export * from "./membership.hook";
 export * from "./org.hook";
+export * from "./payment.hook";
 export * from "./project.hook";
 export * from "./sprint.hook";
 export * from "./task.hook";
