@@ -36,11 +36,6 @@ export const dashboardNavigation = [
     icon: FolderKanban,
   },
   {
-    title: "Tasks",
-    href: "/dashboard/tasks",
-    icon: ListTodo,
-  },
-  {
     title: "Payments",
     href: "/dashboard/payments",
     icon: CreditCard,

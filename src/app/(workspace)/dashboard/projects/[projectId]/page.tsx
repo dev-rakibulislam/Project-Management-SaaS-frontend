@@ -1,5 +1,6 @@
 "use client";
 
+import { useQueries } from "@tanstack/react-query";
 import {
   ArrowLeft,
   CalendarDays,
@@ -10,13 +11,20 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { getOrganizationMembersBySlug } from "@/api/membership.api";
 import {
   ProjectForm,
   projectFormValues,
 } from "@/components/projects/project-form";
 import { SprintForm, sprintFormValues } from "@/components/sprints/sprint-form";
+import { TaskForm, type TaskFormValues } from "@/components/tasks/task-form";
+import {
+  TaskDeleteButton,
+  TaskPrioritySelector,
+  TaskStatusSelector,
+} from "@/components/tasks/task-management-controls";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -36,13 +44,19 @@ import { Skeleton } from "@/components/ui/skeleton";
 import {
   useAssignProjectTeam,
   useCreateSprint,
+  useCreateTask,
   useDeleteProject,
   useOrganization,
   useProject,
   useSprints,
+  useTasks,
   useTeams,
   useUpdateProject,
 } from "@/hooks";
+import {
+  membershipQueryKeys,
+  useOrganizationMembersBySlug,
+} from "@/hooks/membership.hook";
 import { useActiveOrganizationId } from "@/hooks/use-active-organization";
 
 function errorMessage(error: unknown) {
@@ -62,12 +76,33 @@ export default function ProjectDetailsPage() {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [creatingSprint, setCreatingSprint] = useState(false);
+  const [creatingTask, setCreatingTask] = useState(false);
+  const [taskPage, setTaskPage] = useState(1);
   const { activeOrganizationId } = useActiveOrganizationId();
   const organizationQuery = useOrganization(activeOrganizationId ?? "");
   const slug = organizationQuery.data?.data.slug ?? "";
   const projectQuery = useProject(slug, projectId);
   const sprintsQuery = useSprints(slug, projectId);
   const createSprint = useCreateSprint(slug, projectId);
+  const tasksQuery = useTasks(slug, projectId, { page: taskPage, limit: 20 });
+  const createTask = useCreateTask(slug, projectId);
+  const firstMembersQuery = useOrganizationMembersBySlug(slug, {
+    page: 1,
+    limit: 100,
+  });
+  const memberPageCount = firstMembersQuery.data?.metaData?.totalPages ?? 0;
+  const memberPages = useQueries({
+    queries: Array.from({ length: memberPageCount }, (_, index) => {
+      const page = index + 1;
+      const params = { page, limit: 100 };
+      return {
+        queryKey: membershipQueryKeys.membersList(slug, params),
+        queryFn: () => getOrganizationMembersBySlug(slug, params),
+        enabled: Boolean(slug),
+        retry: false,
+      };
+    }),
+  });
   const teamsQuery = useTeams(slug);
   const update = useUpdateProject(slug, projectId);
   const assign = useAssignProjectTeam(slug, projectId);
@@ -75,6 +110,21 @@ export default function ProjectDetailsPage() {
   const project = projectQuery.data?.data;
   const teams = teamsQuery.data?.data ?? [];
   const sprints = sprintsQuery.data?.data ?? [];
+  const tasks = tasksQuery.data?.data ?? [];
+  const taskMeta = tasksQuery.data?.metaData;
+  useEffect(() => {
+    const lastPage = Math.max(1, taskMeta?.totalPages ?? 1);
+    if (taskPage > lastPage) setTaskPage(lastPage);
+  }, [taskMeta?.totalPages, taskPage]);
+  const members = memberPages.flatMap(
+    (query) =>
+      query.data?.data.filter((member) => member.status === "ACTIVE") ?? [],
+  );
+  const membersLoading =
+    firstMembersQuery.isLoading || memberPages.some((query) => query.isLoading);
+  const memberQueryError =
+    firstMembersQuery.error ??
+    memberPages.find((query) => query.isError)?.error;
 
   if (!activeOrganizationId)
     return (
@@ -190,6 +240,32 @@ export default function ProjectDetailsPage() {
         description: errorMessage(error),
       });
     }
+  };
+
+  const submitTask = async (values: TaskFormValues) => {
+    try {
+      const result = await createTask.mutateAsync({
+        title: values.title,
+        description: values.description.trim() || undefined,
+        sprintId: values.sprintId,
+        assigneeId: values.assigneeId || undefined,
+        status: values.status,
+        priority: values.priority,
+        dueDate: values.dueDate || undefined,
+      });
+      toast.success(result.message || "Task created.");
+      setCreatingTask(false);
+    } catch (error) {
+      toast.error("Could not create task", {
+        description: errorMessage(error),
+      });
+    }
+  };
+
+  const assigneeName = (assigneeId: string | null) => {
+    if (!assigneeId) return "Unassigned";
+    const member = members.find((item) => item.userId === assigneeId);
+    return member?.user?.name || member?.user?.email || assigneeId;
   };
 
   return (
@@ -461,6 +537,207 @@ export default function ProjectDetailsPage() {
           )}
         </CardContent>
       </Card>
+      <Card>
+        <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <CardTitle>Tasks</CardTitle>
+            <CardDescription>
+              Tasks belonging to this project. Sprint assignment is not included
+              in the task listing response.
+            </CardDescription>
+          </div>
+          <Button
+            onClick={() => setCreatingTask(true)}
+            disabled={sprintsQuery.isLoading || sprints.length === 0}
+            title={
+              sprints.length === 0
+                ? "Create a sprint before adding tasks"
+                : undefined
+            }
+          >
+            <Plus /> Create task
+          </Button>
+        </CardHeader>
+        <CardContent>
+          {tasksQuery.isLoading ? (
+            <div className="space-y-3">
+              {[1, 2, 3].map((item) => (
+                <Skeleton key={item} className="h-14 w-full" />
+              ))}
+            </div>
+          ) : tasksQuery.isError ? (
+            <div className="rounded-lg border border-dashed p-6">
+              <p className="font-medium">Could not load tasks</p>
+              <p className="mt-1 text-sm text-foreground/70">
+                {errorMessage(tasksQuery.error)}
+              </p>
+              <Button
+                variant="outline"
+                className="mt-4"
+                onClick={() => void tasksQuery.refetch()}
+                disabled={tasksQuery.isFetching}
+              >
+                {tasksQuery.isFetching ? "Retrying…" : "Try again"}
+              </Button>
+            </div>
+          ) : tasks.length === 0 ? (
+            <div className="rounded-lg border border-dashed p-8 text-center">
+              <ListTodo className="mx-auto size-8 text-foreground/70" />
+              <h3 className="mt-3 font-medium">No tasks yet</h3>
+              <p className="mt-1 text-sm text-foreground/70">
+                {sprints.length === 0
+                  ? "Create a sprint before adding tasks to this project."
+                  : "Create a task to track work in this project."}
+              </p>
+              {sprints.length > 0 ? (
+                <Button className="mt-4" onClick={() => setCreatingTask(true)}>
+                  <Plus /> Create task
+                </Button>
+              ) : null}
+            </div>
+          ) : (
+            <>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[1040px] text-sm">
+                  <thead>
+                    <tr className="border-b text-left text-xs text-foreground/70">
+                      <th className="p-3">Task</th>
+                      <th className="p-3">Status</th>
+                      <th className="p-3">Priority</th>
+                      <th className="p-3">Assignee</th>
+                      <th className="p-3">Sprint</th>
+                      <th className="p-3">Due date</th>
+                      <th className="p-3" />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {tasks.map((task) => (
+                      <tr
+                        key={task.id}
+                        className="border-b last:border-0 hover:bg-muted/40"
+                      >
+                        <td className="max-w-[280px] p-3">
+                          <p className="truncate font-medium">{task.title}</p>
+                          <p className="mt-1 truncate text-xs text-foreground/70">
+                            {task.description || "No description"}
+                          </p>
+                        </td>
+                        <td className="p-3">
+                          <TaskStatusSelector
+                            slug={slug}
+                            projectId={project.id}
+                            taskId={task.id}
+                            status={task.status}
+                            compact
+                          />
+                        </td>
+                        <td className="p-3">
+                          <TaskPrioritySelector
+                            slug={slug}
+                            projectId={project.id}
+                            taskId={task.id}
+                            priority={task.priority}
+                            compact
+                          />
+                        </td>
+                        <td className="max-w-[180px] truncate p-3">
+                          {assigneeName(task.assigneeId)}
+                        </td>
+                        <td
+                          className="p-3"
+                          title="Not returned by the task listing endpoint"
+                        >
+                          —
+                        </td>
+                        <td className="p-3 text-foreground/70">
+                          {task.dueDate
+                            ? new Date(task.dueDate).toLocaleDateString()
+                            : "Not set"}
+                        </td>
+                        <td className="p-3 text-right">
+                          <div className="flex justify-end gap-2">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              render={
+                                <Link
+                                  href={`/dashboard/projects/${project.id}/tasks/${task.id}`}
+                                />
+                              }
+                            >
+                              Details
+                            </Button>
+                            <TaskDeleteButton
+                              slug={slug}
+                              projectId={project.id}
+                              taskId={task.id}
+                              taskTitle={task.title}
+                              compact
+                            />
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {taskMeta && taskMeta.totalPages > 1 ? (
+                <div className="mt-4 flex items-center justify-between gap-3">
+                  <p className="text-sm text-foreground/70">
+                    Page {taskMeta.page} of {taskMeta.totalPages} ·{" "}
+                    {taskMeta.total} tasks
+                  </p>
+                  <div className="flex gap-2">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() =>
+                        setTaskPage((page) => Math.max(1, page - 1))
+                      }
+                      disabled={taskPage <= 1 || tasksQuery.isFetching}
+                    >
+                      Previous
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setTaskPage((page) => page + 1)}
+                      disabled={
+                        taskPage >= taskMeta.totalPages || tasksQuery.isFetching
+                      }
+                    >
+                      Next
+                    </Button>
+                  </div>
+                </div>
+              ) : null}
+            </>
+          )}
+        </CardContent>
+      </Card>
+      <Dialog open={creatingTask} onOpenChange={setCreatingTask}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Create task</DialogTitle>
+            <DialogDescription>
+              Add a task to {project.name}. A sprint is required by the backend.
+            </DialogDescription>
+          </DialogHeader>
+          <TaskForm
+            sprints={sprints}
+            members={members}
+            membersLoading={membersLoading}
+            membersError={
+              memberQueryError
+                ? `Could not load organization members: ${errorMessage(memberQueryError)}`
+                : null
+            }
+            isPending={createTask.isPending}
+            onCancel={() => setCreatingTask(false)}
+            onSubmit={submitTask}
+          />
+        </DialogContent>
+      </Dialog>
       <Dialog open={creatingSprint} onOpenChange={setCreatingSprint}>
         <DialogContent>
           <DialogHeader>

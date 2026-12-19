@@ -1,4 +1,6 @@
+export * from "./attachment.api";
 export * from "./auth.api";
+export * from "./comment.api";
 export * from "./membership.api";
 export * from "./org.api";
 export * from "./project.api";

@@ -4,6 +4,7 @@ type ApiResponse<T> = {
   success: boolean;
   message: string;
   data: T;
+  metaData?: MembershipPaginationMeta;
 };
 
 export type MembershipUser = {
@@ -24,14 +25,17 @@ export type OrganizationMembership = {
   user?: MembershipUser;
 };
 
-export type PaginatedMembershipResponse = {
-  members: OrganizationMembership[];
-  metaData: {
-    page: number;
-    limit: number;
-    total: number;
-    totalPages: number;
-  };
+export type MembershipPaginationMeta = {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+};
+
+export type PaginatedMembershipResponse = ApiResponse<
+  OrganizationMembership[]
+> & {
+  metaData: MembershipPaginationMeta;
 };
 
 export type InviteMemberPayload = {
@@ -69,10 +73,9 @@ export function getOrganizationMembersBySlug(
   slug: string,
   params: MembershipListParams = {},
 ) {
-  return apiClient<ApiResponse<PaginatedMembershipResponse>>(
-    `/membership/${slug}/members`,
-    { params },
-  );
+  return apiClient<PaginatedMembershipResponse>(`/membership/${slug}/members`, {
+    params,
+  });
 }
 
 export function getOrganizationMemberById(slug: string, memberId: string) {

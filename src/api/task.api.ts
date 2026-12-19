@@ -1,16 +1,27 @@
 import apiClient from "@/lib/apiClient";
 
-export type TaskStatus =
-  | "TODO"
-  | "IN_PROGRESS"
-  | "IN_REVIEW"
-  | "DONE"
-  | "CANCELLED";
+export const TASK_STATUSES = [
+  "TODO",
+  "IN_PROGRESS",
+  "IN_REVIEW",
+  "DONE",
+  "CANCELLED",
+] as const;
+export type TaskStatus = (typeof TASK_STATUSES)[number];
 
 /** The priority change endpoint does not accept URGENT, while creation does. */
-export type TaskPriority = "LOW" | "MEDIUM" | "HIGH" | "URGENT";
-export type ChangeableTaskPriority = Exclude<TaskPriority, "URGENT">;
-export type ChangeableTaskStatus = Exclude<TaskStatus, "IN_REVIEW">;
+export const TASK_PRIORITIES = ["LOW", "MEDIUM", "HIGH", "URGENT"] as const;
+export type TaskPriority = (typeof TASK_PRIORITIES)[number];
+export const CHANGEABLE_TASK_STATUSES = [
+  "TODO",
+  "IN_PROGRESS",
+  "DONE",
+  "CANCELLED",
+] as const;
+export type ChangeableTaskStatus = (typeof CHANGEABLE_TASK_STATUSES)[number];
+export const CHANGEABLE_TASK_PRIORITIES = ["LOW", "MEDIUM", "HIGH"] as const;
+export type ChangeableTaskPriority =
+  (typeof CHANGEABLE_TASK_PRIORITIES)[number];
 
 /** Date inputs are serialized to ISO 8601 by JSON; response dates are ISO strings. */
 export type TaskDateInput = string | Date;

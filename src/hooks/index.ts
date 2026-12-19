@@ -1,4 +1,6 @@
+export * from "./attachment.hook";
 export * from "./auth.hook";
+export * from "./comment.hook";
 export * from "./membership.hook";
 export * from "./org.hook";
 export * from "./project.hook";

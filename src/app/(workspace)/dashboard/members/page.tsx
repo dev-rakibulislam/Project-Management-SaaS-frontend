@@ -23,10 +23,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { CopyableId } from "@/components/utils/CopyableId";
 import { useGetMe, useOrganization } from "@/hooks";
 import { useOrganizationMembersBySlug } from "@/hooks/membership.hook";
 import { useActiveOrganizationId } from "@/hooks/use-active-organization";
-import { CopyableId } from "@/components/utils/CopyableId";
 
 const MEMBERS_PAGE_LIMIT = 10;
 
@@ -90,35 +90,9 @@ export default function MembersPage() {
     limit: MEMBERS_PAGE_LIMIT,
   });
 
-  const rawData = membersData?.data as unknown;
-  let members: Array<{
-    id: string;
-    userId: string;
-    organizationId: string;
-    role: string;
-    status: string;
-    createdAt?: string;
-    updatedAt?: string;
-    deleteAt?: string | null;
-    user?: { id: string; name: string; email: string };
-  }> = [];
-  let meta:
-    | { page: number; limit: number; total: number; totalPages: number }
-    | undefined;
-
-  if (Array.isArray(rawData)) {
-    members = rawData as typeof members;
-  } else if (rawData && typeof rawData === "object") {
-    const obj = rawData as Record<string, unknown>;
-    if (Array.isArray(obj.members)) {
-      members = obj.members as typeof members;
-    } else if (Array.isArray(obj.data)) {
-      members = obj.data as typeof members;
-    }
-    if (obj.metaData && typeof obj.metaData === "object") {
-      meta = obj.metaData as typeof meta;
-    }
-  }
+  const rawData = membersData?.data;
+  const members = Array.isArray(rawData) ? rawData : [];
+  const meta = membersData?.metaData;
 
   const myMember = me?.id
     ? members.find((member) => member.userId === me.id)
