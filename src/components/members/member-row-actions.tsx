@@ -1,8 +1,8 @@
 "use client";
 
 import { MoreHorizontal } from "lucide-react";
-import { useState } from "react";
 import type { FormEvent } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 
 import type { OrganizationMembership } from "@/api/membership.api";
@@ -373,10 +373,12 @@ export function MemberRowActions({
   slug,
   member,
   canManage,
+  isOwner = false,
 }: {
   slug: string;
   member: OrganizationMembership;
   canManage: boolean;
+  isOwner?: boolean;
 }) {
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [roleOpen, setRoleOpen] = useState(false);
@@ -413,7 +415,10 @@ export function MemberRowActions({
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 variant="destructive"
-                onClick={() => setRemoveOpen(true)}
+                disabled={isOwner}
+                onClick={() => {
+                  if (!isOwner) setRemoveOpen(true);
+                }}
               >
                 Remove member
               </DropdownMenuItem>

@@ -2,6 +2,8 @@
 
 import {
   Building2,
+  Check,
+  Copy,
   CreditCard,
   FolderKanban,
   ListTodo,
@@ -9,7 +11,10 @@ import {
   Users,
 } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
+import { toast } from "sonner";
 
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -90,9 +95,23 @@ const moduleCards = [
 export default function DashboardPage() {
   const { data: meData } = useGetMe();
   const { data: orgData, isLoading, isError, error } = useMyOrganizations();
+  const [copied, setCopied] = useState(false);
 
   const user = (meData?.data ?? {}) as UnknownRecord;
   const organizations = asArray(orgData?.data ?? orgData);
+  const userId = typeof user.id === "string" ? user.id : "";
+
+  const handleCopyUserId = async () => {
+    if (!userId) return;
+    try {
+      await navigator.clipboard.writeText(userId);
+      setCopied(true);
+      toast.success("User ID copied");
+      window.setTimeout(() => setCopied(false), 1500);
+    } catch {
+      toast.error("Could not copy user ID");
+    }
+  };
 
   if (isLoading) {
     return <Loading />;
@@ -105,7 +124,7 @@ export default function DashboardPage() {
           Welcome back
           {typeof user.name === "string" && user.name ? `, ${user.name}` : ""}
         </h2>
-        <p className="text-sm ">
+        <p className="text-sm text-foreground/70">
           Manage your organizations, projects, and team work from one place.
         </p>
       </div>
@@ -116,7 +135,7 @@ export default function DashboardPage() {
             <CardDescription>Organizations</CardDescription>
             <CardTitle className="text-3xl">{organizations.length}</CardTitle>
           </CardHeader>
-          <CardContent className="text-sm ">
+          <CardContent className="text-sm text-foreground/70">
             Organizations you belong to.
           </CardContent>
         </Card>
@@ -127,7 +146,7 @@ export default function DashboardPage() {
               {dashboardNavigation.length - 1}
             </CardTitle>
           </CardHeader>
-          <CardContent className="text-sm ">
+          <CardContent className="text-sm text-foreground/70">
             Workspace modules planned for this app.
           </CardContent>
         </Card>
@@ -138,10 +157,37 @@ export default function DashboardPage() {
               {typeof user.email === "string" ? user.email : "Signed in"}
             </CardTitle>
           </CardHeader>
-          <CardContent className="text-sm ">
-            {typeof user.role === "string"
-              ? `Role: ${user.role}`
-              : "Current signed-in user."}
+          <CardContent className="space-y-2 text-sm">
+            {userId ? (
+              <div className="flex items-center gap-2">
+                <p className="min-w-0 truncate text-foreground/70">
+                  <span>User ID: </span>
+                  <span className="font-mono text-xs text-foreground">
+                    {userId}
+                  </span>
+                </p>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  onClick={() => void handleCopyUserId()}
+                  aria-label="Copy user ID"
+                  title="Copy user ID"
+                  className="shrink-0"
+                >
+                  {copied ? (
+                    <Check className="size-3.5" />
+                  ) : (
+                    <Copy className="size-3.5" />
+                  )}
+                </Button>
+              </div>
+            ) : null}
+            <p className="text-foreground/70">
+              {typeof user.role === "string"
+                ? `Role: ${user.role}`
+                : "Current signed-in user."}
+            </p>
           </CardContent>
         </Card>
       </div>

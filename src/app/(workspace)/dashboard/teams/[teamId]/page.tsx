@@ -7,6 +7,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { EditTeamForm } from "@/components/teams/team-form";
+import { TeamMembersCard } from "@/components/teams/team-members-card";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -301,6 +302,8 @@ export default function TeamDetailsPage() {
           )}
         </CardContent>
       </Card>
+
+      {slug && teamId ? <TeamMembersCard slug={slug} teamId={teamId} /> : null}
 
       <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
         <DialogContent>

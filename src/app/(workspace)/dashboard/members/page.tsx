@@ -89,8 +89,35 @@ export default function MembersPage() {
     limit: MEMBERS_PAGE_LIMIT,
   });
 
-  const members = membersData?.data?.members ?? [];
-  const meta = membersData?.data?.metaData;
+  const rawData = membersData?.data as unknown;
+  let members: Array<{
+    id: string;
+    userId: string;
+    organizationId: string;
+    role: string;
+    status: string;
+    createdAt?: string;
+    updatedAt?: string;
+    deleteAt?: string | null;
+    user?: { id: string; name: string; email: string };
+  }> = [];
+  let meta:
+    | { page: number; limit: number; total: number; totalPages: number }
+    | undefined;
+
+  if (Array.isArray(rawData)) {
+    members = rawData as typeof members;
+  } else if (rawData && typeof rawData === "object") {
+    const obj = rawData as Record<string, unknown>;
+    if (Array.isArray(obj.members)) {
+      members = obj.members as typeof members;
+    } else if (Array.isArray(obj.data)) {
+      members = obj.data as typeof members;
+    }
+    if (obj.metaData && typeof obj.metaData === "object") {
+      meta = obj.metaData as typeof meta;
+    }
+  }
 
   const myMember = me?.id
     ? members.find((member) => member.userId === me.id)
@@ -140,9 +167,17 @@ export default function MembersPage() {
         <div className="space-y-1">
           <h2 className="text-2xl font-semibold tracking-tight">Members</h2>
           <p className="text-sm text-foreground/70">
-            {organization?.name
-              ? `Manage members for ${organization.name}.`
-              : "Manage members for the selected organization."}
+            {organization?.name ? (
+              <p>
+                Manage members for{" "}
+                <span className="text-primary font-bold">
+                  {organization.name}
+                </span>
+                .
+              </p>
+            ) : (
+              "Manage members for the selected organization."
+            )}
           </p>
         </div>
         {isAdmin && slug ? <InviteMemberDialog slug={slug} /> : null}
@@ -252,6 +287,10 @@ export default function MembersPage() {
                             slug={slug}
                             member={member}
                             canManage={isAdmin}
+                            isOwner={
+                              organization?.ownerId === member.userId ||
+                              member.role?.toLowerCase() === "owner"
+                            }
                           />
                         </TableCell>
                       </TableRow>
