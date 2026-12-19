@@ -75,7 +75,7 @@ export function UserNav({ name, email }: UserNavProps) {
                 {displayName}
               </p>
               {displayEmail ? (
-                <p className="truncate text-xs text-muted-foreground">
+                <p className="truncate text-xs text-foreground/70">
                   {displayEmail}
                 </p>
               ) : null}

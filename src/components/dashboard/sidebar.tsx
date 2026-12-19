@@ -33,7 +33,7 @@ export function DashboardSidebar({
           </div>
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold">{siteDetails.name}</p>
-            <p className="text-xs text-muted-foreground">Workspace</p>
+            <p className="text-xs text-foreground/70">Workspace</p>
           </div>
         </Link>
       </SidebarHeader>

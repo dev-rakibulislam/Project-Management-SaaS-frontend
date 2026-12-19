@@ -105,7 +105,7 @@ export default function DashboardPage() {
           Welcome back
           {typeof user.name === "string" && user.name ? `, ${user.name}` : ""}
         </h2>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm ">
           Manage your organizations, projects, and team work from one place.
         </p>
       </div>
@@ -116,7 +116,7 @@ export default function DashboardPage() {
             <CardDescription>Organizations</CardDescription>
             <CardTitle className="text-3xl">{organizations.length}</CardTitle>
           </CardHeader>
-          <CardContent className="text-sm text-muted-foreground">
+          <CardContent className="text-sm ">
             Organizations you belong to.
           </CardContent>
         </Card>
@@ -127,7 +127,7 @@ export default function DashboardPage() {
               {dashboardNavigation.length - 1}
             </CardTitle>
           </CardHeader>
-          <CardContent className="text-sm text-muted-foreground">
+          <CardContent className="text-sm ">
             Workspace modules planned for this app.
           </CardContent>
         </Card>
@@ -138,7 +138,7 @@ export default function DashboardPage() {
               {typeof user.email === "string" ? user.email : "Signed in"}
             </CardTitle>
           </CardHeader>
-          <CardContent className="text-sm text-muted-foreground">
+          <CardContent className="text-sm ">
             {typeof user.role === "string"
               ? `Role: ${user.role}`
               : "Current signed-in user."}
@@ -163,7 +163,7 @@ export default function DashboardPage() {
                   "Failed to load organizations."}
               </p>
             ) : organizations.length === 0 ? (
-              <div className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">
+              <div className="rounded-lg border border-dashed p-6 text-sm text-red-600">
                 No organizations found yet. The Organizations module will handle
                 creation.
               </div>
@@ -181,7 +181,7 @@ export default function DashboardPage() {
                         <p className="truncate font-medium">
                           {getOrgName(org)}
                         </p>
-                        <p className="truncate text-xs text-muted-foreground">
+                        <p className="truncate text-xs ">
                           {slug ? `/${slug}` : "No slug"}
                         </p>
                       </div>
@@ -215,7 +215,7 @@ export default function DashboardPage() {
                 </div>
                 <div className="min-w-0">
                   <p className="text-sm font-medium">{item.title}</p>
-                  <p className="text-xs text-muted-foreground">{item.note}</p>
+                  <p className="text-xs ">{item.note}</p>
                 </div>
               </Link>
             ))}

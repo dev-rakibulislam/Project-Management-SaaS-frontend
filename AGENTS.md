@@ -2,6 +2,9 @@
 
 - Before making changes, read `plan/` (especially `plan/plan.md` and related docs) for the current assignment requirements and API notes.
 
+## important
+- dont use this class "text-muted-foreground"
+
 ## Commands (use Bun; `packageManager` is `bun@1.4.4`, `bun.lock` committed)
 - `bun dev` — Next.js dev server
 - `bun run build` — production build
