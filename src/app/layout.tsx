@@ -4,7 +4,7 @@ import "./globals.css";
 import QueryProvider from "@/providers/query.provider";
 import { cn } from "@/lib/utils";
 import { Toaster } from "sonner";
-
+import { TooltipProvider } from "@/components/ui/tooltip"
 const inter = Inter({subsets:['latin'],variable:'--font-sans'});
 
 const geistSans = Geist({
@@ -30,8 +30,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col">
         {" "}
-        <QueryProvider>{children}
-          {/* <TooltipProvider>{children}</TooltipProvider> */}
+        <QueryProvider>
+          <TooltipProvider>{children}</TooltipProvider>
           <Toaster
             toastOptions={{
               style: {

@@ -1,5 +1,6 @@
-import { getMe, userLogin, userLogout, userRegister } from "@/api";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { getMe, userLogin, userLogout, userRegister } from "@/api";
+import { clearAuthToken } from "@/lib/apiClient";
 
 export function useLogin() {
   return useMutation({
@@ -24,6 +25,8 @@ export function useGetMe() {
 export function useLogout() {
   return useMutation({
     mutationFn: userLogout,
-    
+    onSettled: () => {
+      clearAuthToken();
+    },
   });
 }

@@ -1,91 +1,53 @@
 import {
+  Building2,
+  CreditCard,
+  FolderKanban,
   LayoutDashboard,
-  Users,
+  ListTodo,
+  Timer,
   UserCog,
-  CalendarDays,
-  Wrench,
-  Clock,
-  Settings,
-  User,
+  Users,
 } from "lucide-react";
 
-export const navigation = {
-  ADMIN: [
-    {
-      title: "Dashboard",
-      href: "/dashboard/admin",
-      icon: LayoutDashboard,
-    },
-    {
-      title: "Users",
-      href: "/dashboard/admin/users",
-      icon: Users,
-    },
-    {
-      title: "Technicians",
-      href: "/dashboard/admin/technicians",
-      icon: UserCog,
-    },
-    {
-      title: "Bookings",
-      href: "/dashboard/admin/bookings",
-      icon: CalendarDays,
-    },
-    {
-      title: "Services",
-      href: "/dashboard/admin/services",
-      icon: Wrench,
-    },
-    {
-      title: "Settings",
-      href: "/dashboard/admin/settings",
-      icon: Settings,
-    },
-  ],
-//* done
-  TECHNICIAN: [
-    {
-      title: "Dashboard",
-      href: "/dashboard/technician",
-      icon: LayoutDashboard,
-    },
-    {
-      title: "My Bookings",
-      href: "/dashboard/technician/bookings",
-      icon: CalendarDays,
-    },
-    {
-      title: "Availability",
-      href: "/dashboard/technician/availability",
-      icon: Clock,
-    },
-    {
-      title: "My Services",
-      href: "/dashboard/technician/services",
-      icon: Wrench,
-    },
-    {
-      title: "My Profile",
-      href: "/dashboard/technician/profile",
-      icon: User,
-    },
-  ],
-
-  CUSTOMER: [
-    {
-      title: "Dashboard",
-      href: "/dashboard/customer",
-      icon: LayoutDashboard,
-    },
-    {
-      title: "My Bookings",
-      href: "/dashboard/customer/bookings",
-      icon: CalendarDays,
-    },
-    {
-      title: "My Profile",
-      href: "/dashboard/customer/profile",
-      icon: User,
-    },
-  ],
-} as const;
+export const dashboardNavigation = [
+  {
+    title: "Dashboard",
+    href: "/dashboard",
+    icon: LayoutDashboard,
+  },
+  {
+    title: "Organizations",
+    href: "/dashboard/organizations",
+    icon: Building2,
+  },
+  {
+    title: "Members",
+    href: "/dashboard/members",
+    icon: Users,
+  },
+  {
+    title: "Teams",
+    href: "/dashboard/teams",
+    icon: UserCog,
+  },
+  {
+    title: "Projects",
+    href: "/dashboard/projects",
+    icon: FolderKanban,
+  },
+  {
+    title: "Sprints",
+    href: "/dashboard/sprints",
+    icon: Timer,
+  },
+  {
+    title: "Tasks",
+    href: "/dashboard/tasks",
+    icon: ListTodo,
+  },
+  {
+    title: "Payments",
+    href: "/dashboard/payments",
+    icon: CreditCard,
+  },
+] as const;

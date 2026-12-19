@@ -1,12 +1,14 @@
-
 "use client";
 
-import { useState } from "react";
-import Link from "next/link";
 import { useForm } from "@tanstack/react-form";
-import { Eye, EyeClosed, ArrowRight } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { ArrowRight, Eye, EyeClosed } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { toast } from "sonner";
 
+import { getMe } from "@/api";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -25,15 +27,47 @@ import {
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { useRegister } from "@/hooks";
+import { setAuthToken } from "@/lib/apiClient";
 import { userRegisterSchema } from "@/validation";
+
+type ApiError = {
+  data?: { message?: string };
+  response?: { _data?: { message?: string } };
+  message?: string;
+};
+
+function getErrorMessage(error: unknown, fallback: string) {
+  const err = error as ApiError;
+  return (
+    err?.data?.message ??
+    err?.response?._data?.message ??
+    err?.message ??
+    fallback
+  );
+}
+
+function extractAccessToken(result: unknown) {
+  const r = result as Record<string, unknown>;
+  const data = r?.data as Record<string, unknown> | undefined;
+  const tokens = data?.tokens as Record<string, unknown> | undefined;
+  return (
+    (data?.accessToken as string | undefined) ??
+    (data?.token as string | undefined) ??
+    (tokens?.accessToken as string | undefined) ??
+    (r?.accessToken as string | undefined) ??
+    (r?.token as string | undefined) ??
+    null
+  );
+}
 
 export function SignupForm({
   className,
   ...props
 }: React.ComponentProps<typeof Card>) {
   const [showPassword, setShowPassword] = useState(false);
-
-  const { mutate: register, isPending: registerPending } = useRegister();
+  const { mutateAsync: register, isPending: registerPending } = useRegister();
+  const router = useRouter();
+  const queryClient = useQueryClient();
 
   const form = useForm({
     defaultValues: {
@@ -41,37 +75,46 @@ export function SignupForm({
       email: "",
       password: "",
     },
-
     validators: {
       onSubmit: userRegisterSchema,
     },
-
-    onSubmit: ({ value }) => {
-      register(
-        {
+    onSubmit: async ({ value }) => {
+      try {
+        const result = await register({
           name: value.name,
           email: value.email,
           password: value.password,
-        },
-        {
-          onSuccess: (result) => {
-            toast.success(
-              result?.message ?? "Account created successfully.",
-            );
-          },
+        });
 
-          onError: (error: any) => {
-            console.error("REGISTER ERROR:", error);
+        const token = extractAccessToken(result);
+        if (typeof token === "string" && token) {
+          setAuthToken(token);
+        }
 
-            toast.error(
-              error?.data?.message ??
-                error?.response?._data?.message ??
-                error?.message ??
-                "Registration failed",
-            );
-          },
-        },
-      );
+        try {
+          const me = await getMe();
+          queryClient.setQueryData(["user"], me);
+        } catch {
+          const r = result as Record<string, unknown>;
+          const data = r?.data as Record<string, unknown> | undefined;
+          const seededUser = data?.user ?? r?.user ?? null;
+          if (seededUser) {
+            queryClient.setQueryData(["user"], {
+              ...(typeof data === "object" && data ? data : {}),
+              data: seededUser,
+            });
+          } else {
+            await queryClient.invalidateQueries({ queryKey: ["user"] });
+          }
+        }
+
+        toast.success(result?.message ?? "Account created successfully.");
+        router.replace("/dashboard");
+      } catch (error) {
+        toast.error("Registration failed", {
+          description: getErrorMessage(error, "Could not create your account."),
+        });
+      }
     },
   });
 
@@ -89,7 +132,6 @@ export function SignupForm({
           <CardTitle className="text-2xl font-semibold tracking-tight">
             Create your account
           </CardTitle>
-
           <CardDescription className="text-sm leading-relaxed">
             Get started by creating your account. It only takes a minute.
           </CardDescription>
@@ -101,24 +143,18 @@ export function SignupForm({
           onSubmit={(e) => {
             e.preventDefault();
             e.stopPropagation();
-            form.handleSubmit();
+            void form.handleSubmit();
           }}
         >
           <FieldGroup className="gap-5">
-
-            {/* Full Name */}
             <form.Field name="name">
               {(field) => {
                 const isInvalid =
-                  field.state.meta.isTouched &&
-                  !field.state.meta.isValid;
+                  field.state.meta.isTouched && !field.state.meta.isValid;
 
                 return (
                   <Field data-invalid={isInvalid}>
-                    <FieldLabel htmlFor={field.name}>
-                      Full name
-                    </FieldLabel>
-
+                    <FieldLabel htmlFor={field.name}>Full name</FieldLabel>
                     <Input
                       id={field.name}
                       name={field.name}
@@ -126,14 +162,11 @@ export function SignupForm({
                       placeholder="John Doe"
                       autoComplete="name"
                       value={field.state.value}
-                      onChange={(e) =>
-                        field.handleChange(e.target.value)
-                      }
+                      onChange={(e) => field.handleChange(e.target.value)}
                       onBlur={field.handleBlur}
                       aria-invalid={isInvalid}
                       className="h-11 bg-background"
                     />
-
                     {isInvalid && (
                       <FieldError errors={field.state.meta.errors} />
                     )}
@@ -142,19 +175,14 @@ export function SignupForm({
               }}
             </form.Field>
 
-            {/* Email */}
             <form.Field name="email">
               {(field) => {
                 const isInvalid =
-                  field.state.meta.isTouched &&
-                  !field.state.meta.isValid;
+                  field.state.meta.isTouched && !field.state.meta.isValid;
 
                 return (
                   <Field data-invalid={isInvalid}>
-                    <FieldLabel htmlFor={field.name}>
-                      Email address
-                    </FieldLabel>
-
+                    <FieldLabel htmlFor={field.name}>Email address</FieldLabel>
                     <Input
                       id={field.name}
                       name={field.name}
@@ -162,19 +190,16 @@ export function SignupForm({
                       placeholder="you@example.com"
                       autoComplete="email"
                       value={field.state.value}
-                      onChange={(e) =>
-                        field.handleChange(e.target.value)
-                      }
+                      onChange={(e) => field.handleChange(e.target.value)}
                       onBlur={field.handleBlur}
                       aria-invalid={isInvalid}
                       className="h-11 bg-background"
                     />
-
                     {isInvalid ? (
                       <FieldError errors={field.state.meta.errors} />
                     ) : (
                       <FieldDescription>
-                        We'll use this email for account-related updates.
+                        We&apos;ll use this email for account-related updates.
                       </FieldDescription>
                     )}
                   </Field>
@@ -182,19 +207,14 @@ export function SignupForm({
               }}
             </form.Field>
 
-            {/* Password */}
             <form.Field name="password">
               {(field) => {
                 const isInvalid =
-                  field.state.meta.isTouched &&
-                  !field.state.meta.isValid;
+                  field.state.meta.isTouched && !field.state.meta.isValid;
 
                 return (
                   <Field data-invalid={isInvalid}>
-                    <FieldLabel htmlFor={field.name}>
-                      Password
-                    </FieldLabel>
-
+                    <FieldLabel htmlFor={field.name}>Password</FieldLabel>
                     <div className="relative">
                       <Input
                         id={field.name}
@@ -203,23 +223,16 @@ export function SignupForm({
                         placeholder="Create a password"
                         autoComplete="new-password"
                         value={field.state.value}
-                        onChange={(e) =>
-                          field.handleChange(e.target.value)
-                        }
+                        onChange={(e) => field.handleChange(e.target.value)}
                         onBlur={field.handleBlur}
                         aria-invalid={isInvalid}
                         className="h-11 bg-background pr-11"
                       />
-
                       <button
                         type="button"
-                        onClick={() =>
-                          setShowPassword((prev) => !prev)
-                        }
+                        onClick={() => setShowPassword((prev) => !prev)}
                         aria-label={
-                          showPassword
-                            ? "Hide password"
-                            : "Show password"
+                          showPassword ? "Hide password" : "Show password"
                         }
                         className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground"
                       >
@@ -230,12 +243,11 @@ export function SignupForm({
                         )}
                       </button>
                     </div>
-
                     {isInvalid ? (
                       <FieldError errors={field.state.meta.errors} />
                     ) : (
                       <FieldDescription>
-                        Use at least 8 characters.
+                        Use at least 6 characters.
                       </FieldDescription>
                     )}
                   </Field>
@@ -243,7 +255,6 @@ export function SignupForm({
               }}
             </form.Field>
 
-            {/* Submit */}
             <Field className="gap-3 pt-2">
               <Button
                 type="submit"
@@ -273,7 +284,6 @@ export function SignupForm({
                 </Link>
               </FieldDescription>
             </Field>
-
           </FieldGroup>
         </form>
       </CardContent>
