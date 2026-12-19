@@ -36,11 +36,6 @@ export const dashboardNavigation = [
     icon: FolderKanban,
   },
   {
-    title: "Sprints",
-    href: "/dashboard/sprints",
-    icon: Timer,
-  },
-  {
     title: "Tasks",
     href: "/dashboard/tasks",
     icon: ListTodo,

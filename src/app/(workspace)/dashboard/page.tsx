@@ -73,12 +73,6 @@ const moduleCards = [
     note: "Track organization projects",
   },
   {
-    title: "Sprints",
-    href: "/dashboard/sprints",
-    icon: Timer,
-    note: "Plan work into sprints",
-  },
-  {
     title: "Tasks",
     href: "/dashboard/tasks",
     icon: ListTodo,
@@ -167,6 +161,7 @@ export default function DashboardPage() {
                   </span>
                 </p>
                 <Button
+                nativeButton={false}
                   type="button"
                   variant="ghost"
                   size="icon-xs"

@@ -22,11 +22,22 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useInviteOrganizationMember } from "@/hooks";
+
+const ROLES = ["MEMBER", "ORG_ADMIN"] as const;
+
+type Role = (typeof ROLES)[number];
 
 const inviteMemberSchema = z.object({
   userId: z.string().trim().min(1, "User ID is required"),
-  role: z.string().trim().min(1, "Role is required"),
+  role: z.enum(ROLES, { error: "Role is required" }),
 });
 
 type InviteMemberValues = z.infer<typeof inviteMemberSchema>;
@@ -59,7 +70,7 @@ export function InviteMemberDialog({
   const form = useForm({
     defaultValues: {
       userId: "",
-      role: "",
+      role: "MEMBER" as Role,
     } satisfies InviteMemberValues,
     validators: {
       onSubmit: inviteMemberSchema,
@@ -68,7 +79,7 @@ export function InviteMemberDialog({
       try {
         const result = await inviteMember({
           userId: value.userId.trim(),
-          role: value.role.trim(),
+          role: value.role,
         });
         toast.success(result?.message ?? "Member invited successfully.");
         form.reset();

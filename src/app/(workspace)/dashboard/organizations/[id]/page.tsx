@@ -301,7 +301,7 @@ export default function OrganizationDetailsPage() {
           ) : (
             <>
               <div className="overflow-x-auto rounded-lg border">
-                <table className="w-full min-w-[640px] text-sm">
+                <table className="w-full min-w-160 text-sm">
                   <thead className="bg-muted/40 text-left">
                     <tr className="border-b">
                       <th className="px-4 py-3 font-medium">Name</th>

@@ -26,6 +26,7 @@ import {
 import { useGetMe, useOrganization } from "@/hooks";
 import { useOrganizationMembersBySlug } from "@/hooks/membership.hook";
 import { useActiveOrganizationId } from "@/hooks/use-active-organization";
+import { CopyableId } from "@/components/utils/CopyableId";
 
 const MEMBERS_PAGE_LIMIT = 10;
 
@@ -168,13 +169,13 @@ export default function MembersPage() {
           <h2 className="text-2xl font-semibold tracking-tight">Members</h2>
           <p className="text-sm text-foreground/70">
             {organization?.name ? (
-              <p>
+              <span>
                 Manage members for{" "}
                 <span className="text-primary font-bold">
                   {organization.name}
                 </span>
                 .
-              </p>
+              </span>
             ) : (
               "Manage members for the selected organization."
             )}
@@ -264,6 +265,7 @@ export default function MembersPage() {
                 <Table>
                   <TableHeader>
                     <TableRow>
+                      <TableHead>Member Id</TableHead>
                       <TableHead>Name</TableHead>
                       <TableHead>Email</TableHead>
                       <TableHead>Role</TableHead>
@@ -274,6 +276,9 @@ export default function MembersPage() {
                   <TableBody>
                     {members.map((member) => (
                       <TableRow key={member.id}>
+                        <TableCell className="font-medium">
+                          <CopyableId id={member?.id} length={15} />
+                        </TableCell>
                         <TableCell className="font-medium">
                           {member.user?.name ?? "—"}
                         </TableCell>
