@@ -5,7 +5,11 @@ import type { FormEvent } from "react";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import type { OrganizationMembership } from "@/api/membership.api";
+import type {
+  OrganizationMemberRole,
+  OrganizationMemberStatus,
+  OrganizationMembership,
+} from "@/api/membership.api";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -23,7 +27,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   useOrganizationMember,
@@ -155,20 +158,17 @@ function ChangeRoleDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const [role, setRole] = useState(member.role);
+  const [role, setRole] = useState<OrganizationMemberRole>(
+    member.role === "MEMBER" ? "MEMBER" : "ORG_ADMIN",
+  );
   const { mutateAsync, isPending } = useUpdateOrganizationMemberRole(slug);
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const trimmed = role.trim();
-    if (!trimmed) {
-      toast.error("Role is required.");
-      return;
-    }
     try {
       const result = await mutateAsync({
         memberId: member.id,
-        payload: { role: trimmed },
+        payload: { role },
       });
       toast.success(result?.message ?? "Member role updated.");
       onOpenChange(false);
@@ -184,7 +184,7 @@ function ChangeRoleDialog({
       open={open}
       onOpenChange={(next) => {
         onOpenChange(next);
-        if (next) setRole(member.role);
+        if (next) setRole(member.role === "MEMBER" ? "MEMBER" : "ORG_ADMIN");
       }}
     >
       <DialogContent>
@@ -199,13 +199,19 @@ function ChangeRoleDialog({
           <FieldGroup className="gap-4">
             <Field>
               <FieldLabel htmlFor={`role-${member.id}`}>Role</FieldLabel>
-              <Input
+              <select
                 id={`role-${member.id}`}
                 value={role}
-                onChange={(e) => setRole(e.target.value)}
-                placeholder="Enter role"
-                autoComplete="off"
-              />
+                onChange={(e) =>
+                  setRole(e.target.value as OrganizationMemberRole)
+                }
+                disabled={isPending}
+                className="h-9 w-full rounded-md border bg-background px-3 text-sm"
+                aria-label="Organization member role"
+              >
+                <option value="MEMBER">Member</option>
+                <option value="ORG_ADMIN">Organization admin</option>
+              </select>
             </Field>
             <DialogFooter>
               <Button
@@ -238,20 +244,17 @@ function ChangeStatusDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const [status, setStatus] = useState(member.status);
+  const [status, setStatus] = useState<OrganizationMemberStatus>(
+    member.status === "BLOCK" ? "BLOCK" : "ACTIVE",
+  );
   const { mutateAsync, isPending } = useUpdateOrganizationMemberStatus(slug);
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const trimmed = status.trim();
-    if (!trimmed) {
-      toast.error("Status is required.");
-      return;
-    }
     try {
       const result = await mutateAsync({
         memberId: member.id,
-        payload: { status: trimmed },
+        payload: { status },
       });
       toast.success(result?.message ?? "Member status updated.");
       onOpenChange(false);
@@ -267,7 +270,7 @@ function ChangeStatusDialog({
       open={open}
       onOpenChange={(next) => {
         onOpenChange(next);
-        if (next) setStatus(member.status);
+        if (next) setStatus(member.status as OrganizationMemberStatus);
       }}
     >
       <DialogContent>
@@ -282,13 +285,19 @@ function ChangeStatusDialog({
           <FieldGroup className="gap-4">
             <Field>
               <FieldLabel htmlFor={`status-${member.id}`}>Status</FieldLabel>
-              <Input
+              <select
                 id={`status-${member.id}`}
                 value={status}
-                onChange={(e) => setStatus(e.target.value)}
-                placeholder="Enter status"
-                autoComplete="off"
-              />
+                onChange={(e) =>
+                  setStatus(e.target.value as OrganizationMemberStatus)
+                }
+                disabled={isPending}
+                className="h-9 w-full rounded-md border bg-background px-3 text-sm"
+                aria-label="Organization member status"
+              >
+                <option value="ACTIVE">Active</option>
+                <option value="BLOCK">Blocked</option>
+              </select>
             </Field>
             <DialogFooter>
               <Button
@@ -406,12 +415,16 @@ export function MemberRowActions({
           {canManage ? (
             <>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => setRoleOpen(true)}>
-                Change role
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setStatusOpen(true)}>
-                Change status
-              </DropdownMenuItem>
+              {!isOwner ? (
+                <>
+                  <DropdownMenuItem onClick={() => setRoleOpen(true)}>
+                    Change role
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setStatusOpen(true)}>
+                    Change status
+                  </DropdownMenuItem>
+                </>
+              ) : null}
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 variant="destructive"

@@ -4,7 +4,10 @@ import { useForm } from "@tanstack/react-form";
 import { useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
-
+import {
+  ORGANIZATION_MEMBER_ROLES,
+  type OrganizationMemberRole,
+} from "@/api/membership.api";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -22,18 +25,11 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { useInviteOrganizationMember } from "@/hooks";
 
-const ROLES = ["MEMBER", "ORG_ADMIN"] as const;
+const ROLES = ORGANIZATION_MEMBER_ROLES;
 
-type Role = (typeof ROLES)[number];
+type Role = OrganizationMemberRole;
 
 const inviteMemberSchema = z.object({
   userId: z.string().trim().min(1, "User ID is required"),
@@ -151,15 +147,20 @@ export function InviteMemberDialog({
                 return (
                   <Field data-invalid={isInvalid}>
                     <FieldLabel htmlFor={field.name}>Role</FieldLabel>
-                    <Input
+                    <select
                       id={field.name}
                       name={field.name}
                       value={field.state.value}
                       onBlur={field.handleBlur}
-                      onChange={(e) => field.handleChange(e.target.value)}
-                      placeholder="Enter role"
+                      onChange={(e) =>
+                        field.handleChange(e.target.value as Role)
+                      }
                       aria-invalid={isInvalid}
-                    />
+                      className="h-9 w-full rounded-md border bg-background px-3 text-sm"
+                    >
+                      <option value="MEMBER">Member</option>
+                      <option value="ORG_ADMIN">Organization admin</option>
+                    </select>
                     {isInvalid ? (
                       <FieldError errors={field.state.meta.errors} />
                     ) : null}

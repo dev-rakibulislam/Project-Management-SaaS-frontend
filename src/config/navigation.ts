@@ -3,8 +3,6 @@ import {
   CreditCard,
   FolderKanban,
   LayoutDashboard,
-  ListTodo,
-  Timer,
   UserCog,
   Users,
 } from "lucide-react";

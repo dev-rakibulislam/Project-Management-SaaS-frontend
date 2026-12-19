@@ -32,6 +32,13 @@ export type MembershipPaginationMeta = {
   totalPages: number;
 };
 
+export const ORGANIZATION_MEMBER_ROLES = ["MEMBER", "ORG_ADMIN"] as const;
+export type OrganizationMemberRole = (typeof ORGANIZATION_MEMBER_ROLES)[number];
+
+export const ORGANIZATION_MEMBER_STATUSES = ["ACTIVE", "BLOCK"] as const;
+export type OrganizationMemberStatus =
+  (typeof ORGANIZATION_MEMBER_STATUSES)[number];
+
 export type PaginatedMembershipResponse = ApiResponse<
   OrganizationMembership[]
 > & {
@@ -40,15 +47,15 @@ export type PaginatedMembershipResponse = ApiResponse<
 
 export type InviteMemberPayload = {
   userId: string;
-  role: string;
+  role: OrganizationMemberRole;
 };
 
 export type UpdateMemberRolePayload = {
-  role: string;
+  role: OrganizationMemberRole;
 };
 
 export type UpdateMemberStatusPayload = {
-  status: string;
+  status: OrganizationMemberStatus;
 };
 
 export type MembershipListParams = {
